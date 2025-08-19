@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精致百年历</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --secondary: #10b981;
+            --secondary-light: #dcfce7;
+            --accent: #ef4444;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --bg-card: #ffffff;
+            --bg-grid: #f8fafc;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+            min-height: 100vh;
+            padding: 24px 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        /* 头部设计 - 复杂细节+简洁信息 */
+        .header {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 32px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 20%;
+            right: -5%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
+            opacity: 0.5;
+            z-index: 0;
+        }
+        .year-display {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+        .era-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .era-card {
+            background: var(--bg-grid);
+            border-radius: 10px;
+            padding: 12px 16px;
+            min-width: 180px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+        .era-card:hover {
+            transform: translateY(-2px);
+        }
+        .era-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .era-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .era-card:nth-child(2) .era-value {
+            color: var(--secondary);
+        }
+
+        /* 滑动容器 - 精致动效 */
+        .calendar-slider {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            gap: 20px;
+            padding: 8px 0 24px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary-light) transparent;
+        }
+        .calendar-slider::-webkit-scrollbar {
+            height: 6px;
+        }
+        .calendar-slider::-webkit-scrollbar-thumb {
+            background: var(--primary-light);
+            border-radius: 3px;
+        }
+        .calendar-slider::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        /* 月份卡片 - 分层设计 */
+        .month-card {
+            min-width: 280px;
+            max-width: 320px;
+            flex: 1;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            scroll-snap-align: start;
+            position: relative;
+            overflow: hidden;
+        }
+        .month-card::before {
+            content: attr(data-month);
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--primary-light);
+            opacity: 0.2;
+            z-index: 0;
+        }
+        .month-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 日历网格 - 清晰层级 */
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+        .weekday {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            padding: 6px 0;
+        }
+        .weekday:nth-child(1), .weekday:nth-child(7) {
+            color: var(--accent);
+        }
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            position: relative;
+            z-index: 1;
+        }
+        .day {
+            text-align: center;
+            padding: 12px 4px;
+            border-radius: 8px;
+            position: relative;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .day:hover {
+            background: var(--bg-grid);
+        }
+        .day.other-month {
+            opacity: 0.4;
+        }
+        .solar {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+        .lunar {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .holiday {
+            position: absolute;
+            bottom: 2px;
+            left: 0;
+            right: 0;
+            font-size: 9px;
+            color: var(--accent);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .festival {
+            position: absolute;
+            bottom: 2px;
+            left: 0;
+            right: 0;
+            font-size: 9px;
+            color: var(--secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .day.today {
+            background: var(--primary-light);
+        }
+        .day.today .solar {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* 滑动提示 */
+        .swipe-hint {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 8px;
+            opacity: 0.7;
+            letter-spacing: 0.5px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .header {
+                padding: 18px;
+            }
+            .year-display {
+                font-size: 26px;
+            }
+            .era-container {
+                gap: 12px;
+            }
+            .era-card {
+                min-width: 140px;
+                padding: 10px 12px;
+            }
+            .month-card {
+                min-width: calc(100vw - 70px);
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="year-display" id="current-year">2024年</div>
+            <div class="era-container">
+                <div class="era-card">
+                    <div class="era-label">公历纪年</div>
+                    <div class="era-value" id="solar-era">公元2024年</div>
+                </div>
+                <div class="era-card">
+                    <div class="era-label">农历纪年</div>
+                    <div class="era-value" id="lunar-era">甲辰年（龙年）</div>
+                </div>
+                <div class="era-card">
+                    <div class="era-label">星期</div>
+                    <div class="era-value" id="current-weekday">星期三</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="calendar-slider" id="calendar-slider">
+            <!-- 月份卡片将通过JS生成 -->
+        </div>
+
+        <div class="swipe-hint">左右滑动切换月份 | 点击年份切换年份</div>
+    </div>
+
+    <script>
+        // 核心数据与工具
+        const monthNames = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+        const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+        const gan = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+        const zhi = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+        const animals = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+
+        // 节日数据（公历）
+        const solarHolidays = {
+            "1-1": "元旦",
+            "2-14": "情人节",
+            "3-8": "妇女节",
+            "3-12": "植树节",
+            "4-1": "愚人节",
+            "5-1": "劳动节",
+            "5-4": "青年节",
+            "6-1": "儿童节",
+            "7-1": "建党节",
+            "8-1": "建军节",
+            "9-10": "教师节",
+            "10-1": "国庆节",
+            "12-25": "圣诞节"
+        };
+
+        // 农历节日（月-日）
+        const lunarHolidays = {
+            "1-1": "春节",
+            "1-15": "元宵节",
+            "5-5": "端午节",
+            "8-15": "中秋节",
+            "9-9": "重阳节"
+        };
+
+        // 农历转换工具（简化版）
+        class LunarUtil {
+            static getLunar(y, m, d) {
+                // 简化计算，实际需用专业库
+                const baseYear = 1900;
+                const monthAdd = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+                const dayOffset = (y - baseYear) * 365 + Math.floor((y - 1) / 4) - Math.floor((y - 1) / 100) + Math.floor((y - 1) / 400) + monthAdd[m - 1] + d - 1;
+                
+                // 干支计算
+                const ganIndex = (y - 4) % 10;
+                const zhiIndex = (y - 4) % 12;
+                const animalIndex = (y - 4) % 12;
+
+                // 模拟农历日（实际需精确算法）
+                const lunarMonth = ((m + 9) % 12) + 1;
+                const lunarDay = (d + 14) % 30 + 1;
+                const lunarDayStr = this.getLunarDayStr(lunarDay);
+
+                return {
+                    month: lunarMonth,
+                    day: lunarDay,
+                    dayStr: lunarDayStr,
+                    ganZhi: `${gan[ganIndex]}${zhi[zhiIndex]}`,
+                    animal: animals[animalIndex]
+                };
+            }
+
+            static getLunarDayStr(day) {
+                const dayNames = ["初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+                    "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九",
+                    "二十", "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"];
+                return dayNames[day - 1];
+            }
+        }
+
+        // 日历核心类
+        class Calendar {
+            constructor() {
+                this.currentDate = new Date();
+                this.currentYear = this.currentDate.getFullYear();
+                this.currentMonth = this.currentDate.getMonth();
+                this.init();
+            }
+
+            init() {
+                this.updateHeader();
+                this.renderMonths();
+                this.bindEvents();
+            }
+
+            updateHeader() {
+                const lunarInfo = LunarUtil.getLunar(this.currentYear, 1, 1);
+                document.getElementById("current-year").textContent = `${this.currentYear}年`;
+                document.getElementById("solar-era").textContent = `公元${this.currentYear}年`;
+                document.getElementById("lunar-era").textContent = `${lunarInfo.ganZhi}年（${lunarInfo.animal}年）`;
+                document.getElementById("current-weekday").textContent = `星期${weekdays[this.currentDate.getDay()]}`;
+            }
+
+            renderMonths() {
+                const slider = document.getElementById("calendar-slider");
+                slider.innerHTML = "";
+
+                for (let m = 0; m < 12; m++) {
+                    const monthCard = document.createElement("div");
+                    monthCard.className = "month-card";
+                    monthCard.setAttribute("data-month", m + 1);
+
+                    // 月份标题
+                    const title = document.createElement("div");
+                    title.className = "month-title";
+                    title.textContent = `${this.currentYear}年 ${monthNames[m]}`;
+                    monthCard.appendChild(title);
+
+                    // 星期标题
+                    const weekdaysContainer = document.createElement("div");
+                    weekdaysContainer.className = "weekdays";
+                    weekdays.forEach(day => {
+                        const wd = document.createElement("div");
+                        wd.className = "weekday";
+                        wd.textContent = `周${day}`;
+                        weekdaysContainer.appendChild(wd);
+                    });
+                    monthCard.appendChild(weekdaysContainer);
+
+                    // 日期网格
+                    const daysContainer = document.createElement("div");
+                    daysContainer.className = "days";
+                    
+                    // 计算月份第一天是星期几
+                    const firstDay = new Date(this.currentYear, m, 1).getDay();
+                    // 计算月份天数
+                    const daysInMonth = new Date(this.currentYear, m + 1, 0).getDate();
+
+                    // 添加上月占位
+                    for (let i = 0; i < firstDay; i++) {
+                        const emptyDay = document.createElement("div");
+                        emptyDay.className = "day other-month";
+                        daysContainer.appendChild(emptyDay);
+                    }
+
+                    // 添加当月日期
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const dayEl = document.createElement("div");
+                        dayEl.className = "day";
+                        
+                        // 判断是否为今天
+                        const isToday =
